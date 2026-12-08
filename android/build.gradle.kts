@@ -136,6 +136,7 @@ dependencies {
     implementation("androidx.car.app:app:1.7.0")
     implementation("androidx.car.app:app-projected:1.7.0")
     implementation("androidx.startup:startup-runtime:1.2.0")
+    // proguard.txt holds keep rules for this exact version; update them with it.
     implementation("com.google.android.libraries.navigation:navigation:8.1.0")
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("io.mockk:mockk:1.13.8")
