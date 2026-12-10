@@ -304,7 +304,8 @@ abstract class GoogleMapsBaseMapView(
   }
 
   protected open fun onDispose() {
-    getMap().run {
+    // The view can be disposed before getMapAsync delivers the map; getMap() would throw then.
+    _map?.run {
       setOnMapClickListener(null)
       setOnMapLongClickListener(null)
       setOnMarkerClickListener(null)
