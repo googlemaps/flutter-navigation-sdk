@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.1](https://github.com/googlemaps/flutter-navigation-sdk/compare/0.13.0...0.13.1) (2026-12-10)
+
+
+### Features
+
+* upgrade iOS SDK to 11.4.0 ([#821](https://github.com/googlemaps/flutter-navigation-sdk/issues/821)) ([2673ce4](https://github.com/googlemaps/flutter-navigation-sdk/commit/2673ce47b0256a17f02016ea3faf314d6f0b8e4c))
+
+
+### Bug Fixes
+
+* add R8 keep rules for Navigation SDK 8.1.0 ([#820](https://github.com/googlemaps/flutter-navigation-sdk/issues/820)) ([3e00142](https://github.com/googlemaps/flutter-navigation-sdk/commit/3e00142fc07922646e614405cb8e3f402edf0e61))
+
 ## [0.13.0](https://github.com/googlemaps/flutter-navigation-sdk/compare/0.12.1...0.13.0) (2026-11-13)
 
 
