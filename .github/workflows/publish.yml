@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# A workflow that publishes the library to pub.dev
+# A workflow that publishes the library to pub.dev via OSS Exit Gate
 name: Publish to pub.dev
 
 on:
@@ -21,13 +21,114 @@ on:
       - "[0-9]+.[0-9]+.[0-9]+"
   workflow_dispatch: # manually trigger if previous runs failed
 
+permissions:
+  contents: read
+
 concurrency:
   group: publishing
-  cancel-in-progress: true
+  cancel-in-progress: false
 
-# Publish using the reusable workflow from dart-lang.
 jobs:
-  publish:
+  validate:
+    name: Validate package archive (dry run)
+    runs-on: ubuntu-latest
     permissions:
-      id-token: write # Required for authentication using OIDC
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@65eb853c7ba17dde3be364c3d2858773e7144260 # v1.7.2
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: "3.47.x"
+          channel: "stable"
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Dry-run pub publish
+        run: flutter pub publish --dry-run
+
+  publish:
+    name: Stage package and trigger OSS Exit Gate release
+    needs: [validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: "projects/305452601764/locations/global/workloadIdentityPools/builders/providers/github"
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Clean up stale releases from staging repo
+        run: |
+          set -euo pipefail
+          packages=$(gcloud artifacts packages list \
+            --project="oss-exit-gate-prod" \
+            --location="us" \
+            --repository="google-navigation-flutter--pubdev" \
+            --format="value(name)")
+          if [ -n "${packages}" ]; then
+            while IFS= read -r pkg; do
+              [ -n "${pkg}" ] || continue
+              echo "Deleting stale staged package: $(basename "${pkg}")..."
+              gcloud artifacts packages delete "${pkg}" \
+                --project="oss-exit-gate-prod" \
+                --location="us" \
+                --repository="google-navigation-flutter--pubdev" \
+                --quiet
+            done <<< "${packages}"
+          fi
+      - name: Package and upload archive to OSS Exit Gate
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          VERSION="$(awk '/^version:[[:space:]]*/ {print $2; exit}' pubspec.yaml)"
+          ARCHIVE="google_navigation_flutter-${VERSION}.tar.gz"
+          python3 - "${ARCHIVE}" <<'PY'
+          import subprocess, sys, tarfile
+          archive_path = sys.argv[1]
+          files = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          with tarfile.open(archive_path, "w:gz") as tf:
+              for raw in files:
+                  if not raw:
+                      continue
+                  rel = raw.decode("utf-8")
+                  if rel == "pubspec.lock" or any(part.startswith(".") for part in rel.split("/")):
+                      continue
+                  tf.add(rel, arcname=rel, recursive=False)
+          PY
+          gcloud artifacts generic upload \
+            --project="oss-exit-gate-prod" \
+            --location="us" \
+            --repository="google-navigation-flutter--pubdev" \
+            --package="google_navigation_flutter" \
+            --version="${VERSION}" \
+            --source="${ARCHIVE}"
+          cat <<EOF > manifest.json
+          {
+            "publish_all": false,
+            "publishing_groups": [
+              {
+                "packages": [
+                  {
+                    "name": "google_navigation_flutter",
+                    "version": "${VERSION}"
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+          gcloud storage cp manifest.json \
+            "gs://oss-exit-gate-prod-projects-bucket/google-navigation-flutter/pubdev/manifests/manifest-${RUN_ID}-${RUN_ATTEMPT}.json"
