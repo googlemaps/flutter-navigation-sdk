@@ -329,17 +329,28 @@ void main() {
           throw TimeoutException('First arrival event was not fired'),
     );
 
+    // Route onward the way the example app does: stop guidance at the
+    // arrival, stop the route simulation and pin the simulated location to the
+    // arrived waypoint, update the destinations and start guidance again. On
+    // iOS a route set with setDestinations while guidance keeps running after
+    // an arrival never reports the next arrival. A route simulation that keeps
+    // running overrides the pinned location on Android, and without a
+    // simulated location the next route starts from the device's own location.
+    await GoogleMapsNavigator.stopGuidance();
+    await GoogleMapsNavigator.simulator.removeUserLocation();
+    await setSimulatedUserLocationWithCheck(
+      $,
+      viewController,
+      midLat,
+      midLon,
+      tolerance,
+    );
+    newSessionFired = Completer<void>();
+
     if (multipleDestinationsVariants.currentValue ==
         'continueToNextDestination') {
       $.log('Call continueToNextDestination after first arrival');
 
-      // Clear simulation, on iOS the simulator needs to be cleared before
-      // continuing to next destination. Otherwise simulation to the next
-      // waypoint will not start and the test will timeout waiting for the
-      // final arrival.
-      await GoogleMapsNavigator.simulator.removeUserLocation();
-
-      newSessionFired = Completer<void>();
       final ContinueToNextDestinationResponse response =
           await GoogleMapsNavigator.continueToNextDestination();
 
@@ -365,7 +376,6 @@ void main() {
       }
 
       if (waypoints.isNotEmpty) {
-        newSessionFired = Completer<void>();
         final Destinations updatedDestinations = Destinations(
           waypoints: waypoints,
           displayOptions: NavigationDisplayOptions(
@@ -378,6 +388,8 @@ void main() {
         );
       }
     }
+
+    await GoogleMapsNavigator.startGuidance();
 
     await newSessionFired.future.timeout(
       const Duration(seconds: 10),
