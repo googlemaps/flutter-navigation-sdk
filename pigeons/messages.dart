@@ -1556,6 +1556,7 @@ abstract class NavigationSessionApi {
     bool abnormalTerminationReportingEnabled,
     TaskRemovedBehaviorDto behavior,
     NavigationNotificationOptionsDto? notificationOptions,
+    bool bluetoothLocationSnappingEnabled,
   );
   bool isInitialized();
   void cleanup(bool resetSession);

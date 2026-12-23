@@ -5925,6 +5925,7 @@ abstract class TestNavigationSessionApi {
     bool abnormalTerminationReportingEnabled,
     TaskRemovedBehaviorDto behavior,
     NavigationNotificationOptionsDto? notificationOptions,
+    bool bluetoothLocationSnappingEnabled,
   );
 
   bool isInitialized();
@@ -6063,11 +6064,17 @@ abstract class TestNavigationSessionApi {
           );
           final NavigationNotificationOptionsDto? arg_notificationOptions =
               (args[2] as NavigationNotificationOptionsDto?);
+          final bool? arg_bluetoothLocationSnappingEnabled = (args[3] as bool?);
+          assert(
+            arg_bluetoothLocationSnappingEnabled != null,
+            'Argument for dev.flutter.pigeon.google_navigation_flutter.NavigationSessionApi.createNavigationSession was null, expected non-null bool.',
+          );
           try {
             await api.createNavigationSession(
               arg_abnormalTerminationReportingEnabled!,
               arg_behavior!,
               arg_notificationOptions,
+              arg_bluetoothLocationSnappingEnabled!,
             );
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {

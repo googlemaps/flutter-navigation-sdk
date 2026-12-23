@@ -8252,6 +8252,7 @@ class NavigationSessionApi {
     bool abnormalTerminationReportingEnabled,
     TaskRemovedBehaviorDto behavior,
     NavigationNotificationOptionsDto? notificationOptions,
+    bool bluetoothLocationSnappingEnabled,
   ) async {
     final String pigeonVar_channelName =
         'dev.flutter.pigeon.google_navigation_flutter.NavigationSessionApi.createNavigationSession$pigeonVar_messageChannelSuffix';
@@ -8261,13 +8262,13 @@ class NavigationSessionApi {
           pigeonChannelCodec,
           binaryMessenger: pigeonVar_binaryMessenger,
         );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[
-        abnormalTerminationReportingEnabled,
-        behavior,
-        notificationOptions,
-      ],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel
+        .send(<Object?>[
+          abnormalTerminationReportingEnabled,
+          behavior,
+          notificationOptions,
+          bluetoothLocationSnappingEnabled,
+        ]);
     final List<Object?>? pigeonVar_replyList =
         await pigeonVar_sendFuture as List<Object?>?;
     if (pigeonVar_replyList == null) {

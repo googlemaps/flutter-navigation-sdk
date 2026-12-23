@@ -51,17 +51,27 @@ class GoogleMapsNavigator {
   ///
   /// [notificationOptions] configures Android's built-in navigation notification.
   /// It is not available on iOS and is ignored there.
+  ///
+  /// [bluetoothLocationSnappingEnabled] sets whether Navigation SDK for Android
+  /// scans for Bluetooth Low Energy beacons to keep the location accurate in
+  /// tunnels, and asks for the Nearby devices permission on Android 12 and
+  /// later when a route passes them. Defaults to `true`. A change takes effect
+  /// the next time the session is initialized. It is not available on iOS and is
+  /// ignored there.
+  /// See https://developers.google.com/maps/documentation/navigation/android-sdk/bluetooth-location-snapping
   static Future<void> initializeNavigationSession({
     bool abnormalTerminationReportingEnabled = true,
     TaskRemovedBehavior taskRemovedBehavior =
         TaskRemovedBehavior.continueService,
     NavigationNotificationOptions? notificationOptions,
+    bool bluetoothLocationSnappingEnabled = true,
   }) async {
     await GoogleMapsNavigationPlatform.instance.navigationSessionAPI
         .createNavigationSession(
           abnormalTerminationReportingEnabled,
           taskRemovedBehavior,
           notificationOptions,
+          bluetoothLocationSnappingEnabled,
         );
 
     // Enable road-snapped location updates if there are subscriptions to them.

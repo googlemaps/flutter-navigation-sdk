@@ -17,6 +17,7 @@
 // Do not manually edit this file.
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'dart:async' as _i4;
 import 'dart:typed_data' as _i6;
 
@@ -113,12 +114,14 @@ class MockTestNavigationSessionApi extends _i1.Mock
     bool? abnormalTerminationReportingEnabled,
     _i2.TaskRemovedBehaviorDto? behavior,
     _i2.NavigationNotificationOptionsDto? notificationOptions,
+    bool? bluetoothLocationSnappingEnabled,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#createNavigationSession, [
               abnormalTerminationReportingEnabled,
               behavior,
               notificationOptions,
+              bluetoothLocationSnappingEnabled,
             ]),
             returnValue: _i4.Future<void>.value(),
             returnValueForMissingStub: _i4.Future<void>.value(),

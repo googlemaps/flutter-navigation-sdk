@@ -6031,7 +6031,7 @@ class ViewEventApi: ViewEventApiProtocol {
 protocol NavigationSessionApi {
   func createNavigationSession(
     abnormalTerminationReportingEnabled: Bool, behavior: TaskRemovedBehaviorDto,
-    notificationOptions: NavigationNotificationOptionsDto?,
+    notificationOptions: NavigationNotificationOptionsDto?, bluetoothLocationSnappingEnabled: Bool,
     completion: @escaping (Result<Void, Error>) -> Void)
   func isInitialized() throws -> Bool
   func cleanup(resetSession: Bool) throws
@@ -6105,9 +6105,11 @@ class NavigationSessionApiSetup {
         let abnormalTerminationReportingEnabledArg = args[0] as! Bool
         let behaviorArg = args[1] as! TaskRemovedBehaviorDto
         let notificationOptionsArg: NavigationNotificationOptionsDto? = nilOrValue(args[2])
+        let bluetoothLocationSnappingEnabledArg = args[3] as! Bool
         api.createNavigationSession(
           abnormalTerminationReportingEnabled: abnormalTerminationReportingEnabledArg,
-          behavior: behaviorArg, notificationOptions: notificationOptionsArg
+          behavior: behaviorArg, notificationOptions: notificationOptionsArg,
+          bluetoothLocationSnappingEnabled: bluetoothLocationSnappingEnabledArg
         ) { result in
           switch result {
           case .success:

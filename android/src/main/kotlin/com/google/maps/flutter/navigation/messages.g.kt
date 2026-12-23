@@ -7061,6 +7061,7 @@ interface NavigationSessionApi {
     abnormalTerminationReportingEnabled: Boolean,
     behavior: TaskRemovedBehaviorDto,
     notificationOptions: NavigationNotificationOptionsDto?,
+    bluetoothLocationSnappingEnabled: Boolean,
     callback: (Result<Unit>) -> Unit,
   )
 
@@ -7190,10 +7191,12 @@ interface NavigationSessionApi {
             val abnormalTerminationReportingEnabledArg = args[0] as Boolean
             val behaviorArg = args[1] as TaskRemovedBehaviorDto
             val notificationOptionsArg = args[2] as NavigationNotificationOptionsDto?
+            val bluetoothLocationSnappingEnabledArg = args[3] as Boolean
             api.createNavigationSession(
               abnormalTerminationReportingEnabledArg,
               behaviorArg,
               notificationOptionsArg,
+              bluetoothLocationSnappingEnabledArg,
             ) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {

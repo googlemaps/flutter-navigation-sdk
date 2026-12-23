@@ -136,6 +136,7 @@ constructor(
     abnormalTerminationReportingEnabled: Boolean,
     behavior: TaskRemovedBehaviorDto,
     notificationOptions: NavigationNotificationOptionsDto?,
+    bluetoothLocationSnappingEnabled: Boolean,
     callback: (Result<Unit>) -> Unit,
   ) {
     val currentState = GoogleMapsNavigatorHolder.getInitializationState()
@@ -192,6 +193,7 @@ constructor(
 
     // Enable or disable abnormal termination reporting.
     NavigationApi.setAbnormalTerminationReportingEnabled(abnormalTerminationReportingEnabled)
+    NavigationApi.setBluetoothLocationSnappingEnabled(bluetoothLocationSnappingEnabled)
 
     // Mark initialization as in progress
     GoogleMapsNavigatorHolder.setInitializationState(
