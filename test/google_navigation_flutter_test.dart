@@ -1294,15 +1294,18 @@ void main() {
               defaultMessage: 'Navigation is active',
               resumeAppOnTap: true,
             ),
+            bluetoothLocationSnappingEnabled: false,
           );
           VerificationResult result = verify(
             sessionMockApi.createNavigationSession(
               captureAny,
               captureAny,
               captureAny,
+              captureAny,
             ),
           );
           expect(result.captured[0] as bool, false);
+          expect(result.captured[3] as bool, false);
           final NavigationNotificationOptionsDto notificationOptions =
               result.captured[2] as NavigationNotificationOptionsDto;
           expect(notificationOptions.notificationId, 1234);

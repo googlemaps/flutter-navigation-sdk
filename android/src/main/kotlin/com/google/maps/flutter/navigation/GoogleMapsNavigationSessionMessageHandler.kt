@@ -28,12 +28,14 @@ class GoogleMapsNavigationSessionMessageHandler(
     abnormalTerminationReportingEnabled: Boolean,
     behavior: TaskRemovedBehaviorDto,
     notificationOptions: NavigationNotificationOptionsDto?,
+    bluetoothLocationSnappingEnabled: Boolean,
     callback: (Result<Unit>) -> Unit,
   ) {
     sessionManager.createNavigationSession(
       abnormalTerminationReportingEnabled,
       behavior,
       notificationOptions,
+      bluetoothLocationSnappingEnabled,
       callback,
     )
   }

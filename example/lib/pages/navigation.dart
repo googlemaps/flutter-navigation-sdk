@@ -329,6 +329,7 @@ class _NavigationPageState extends ExamplePageState<NavigationPage> {
           notificationOptions: const NavigationNotificationOptions(
             resumeAppOnTap: true,
           ),
+          bluetoothLocationSnappingEnabled: true,
         );
       } on SessionInitializationException catch (e) {
         switch (e.code) {

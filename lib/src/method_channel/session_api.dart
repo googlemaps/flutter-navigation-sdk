@@ -56,6 +56,7 @@ class NavigationSessionAPIImpl {
     bool abnormalTerminationReportingEnabled,
     TaskRemovedBehavior taskRemovedBehavior,
     NavigationNotificationOptions? notificationOptions,
+    bool bluetoothLocationSnappingEnabled,
   ) async {
     // Setup session API streams.
     ensureSessionAPISetUp();
@@ -65,6 +66,7 @@ class NavigationSessionAPIImpl {
         abnormalTerminationReportingEnabled,
         taskRemovedBehavior.toDto(),
         notificationOptions?.toDto(),
+        bluetoothLocationSnappingEnabled,
       );
     } on PlatformException catch (e) {
       switch (e.code) {

@@ -5,11 +5,28 @@ This document covers breaking changes and migration steps between versions of
 
 ## Table of Contents
 
+- [Migrating from 0.13.0 to 0.13.1](#migrating-from-0130-to-0131)
 - [Migrating from 0.12.1 to 0.13.x](#migrating-from-0121-to-013x)
 - [Migrating from 0.12.0 to 0.12.1](#migrating-from-0120-to-0121)
 - [Migrating from 0.11.x to 0.12.x](#migrating-from-011x-to-012x)
 
 ---
+
+## Migrating from 0.13.0 to 0.13.1
+
+Version 0.13.1 upgrades the Android Navigation SDK from 8.1.0 to 8.2.0. For the
+upstream changes, see the
+[Navigation SDK 8.2.0 release notes](https://developers.google.com/maps/documentation/navigation/android-sdk/release-notes#December_16_2026).
+
+- The SDK merges the `BLUETOOTH_SCAN`, `BLUETOOTH`, and `BLUETOOTH_ADMIN`
+  permissions into your app's manifest and, on Android 12 and later, asks for
+  the **Nearby devices** permission when an active route passes tunnel beacons.
+  To turn the feature off, pass `bluetoothLocationSnappingEnabled: false` to
+  `GoogleMapsNavigator.initializeNavigationSession`; see the
+  [Android setup](./README.md#android).
+- Remove keep rules for Navigation SDK issue 586824094 from your app's ProGuard
+  file: 8.2.0 fixes the R8 startup crash and marker-tap issue, and the plugin
+  no longer ships rules for it.
 
 ## Migrating from 0.12.1 to 0.13.x
 

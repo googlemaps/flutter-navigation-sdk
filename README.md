@@ -40,7 +40,7 @@ Upgrading an existing app? See the [migration guide](MIGRATING.md).
 
 ### Android
 
-This plugin uses Navigation SDK for Android 8.1.0. Flutter 3.44 to 3.46 support
+This plugin uses Navigation SDK for Android 8.2.0. Flutter 3.44 to 3.46 support
 AGP 9 only with built-in Kotlin disabled, so configure these settings in
 `android/gradle.properties`:
 
@@ -60,7 +60,7 @@ android {
 }
 ```
 
-Navigation SDK 8.1.0 requires core library desugaring. Enable it in your app's
+Navigation SDK 8.2.0 requires core library desugaring. Enable it in your app's
 `android/app/build.gradle`:
 ```groovy
 android {
@@ -74,6 +74,34 @@ android {
 dependencies {
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
 }
+```
+
+Navigation SDK for Android merges the `BLUETOOTH_SCAN`, `BLUETOOTH`, and
+`BLUETOOTH_ADMIN` permissions into your app's manifest for
+[Bluetooth location snapping](https://developers.google.com/maps/documentation/navigation/android-sdk/bluetooth-location-snapping),
+which is on by default and uses Bluetooth Low Energy beacons to keep the
+location accurate in tunnels. On Android 12 and later, a navigation view asks
+for the **Nearby devices** permission when an active route passes tunnel beacons.
+
+To turn off the scanning and the permission prompt, set
+`bluetoothLocationSnappingEnabled` to `false` when you initialize the session:
+
+```dart
+await GoogleMapsNavigator.initializeNavigationSession(
+  bluetoothLocationSnappingEnabled: false,
+);
+```
+
+The permissions stay in the merged manifest. To also leave `BLUETOOTH_SCAN` out
+of your app, remove it in `android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        tools:node="remove" />
+</manifest>
 ```
 
 ### iOS

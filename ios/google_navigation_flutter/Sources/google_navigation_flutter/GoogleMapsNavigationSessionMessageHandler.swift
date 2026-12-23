@@ -66,10 +66,11 @@ class GoogleMapsNavigationSessionMessageHandler: NavigationSessionApi {
 
   func createNavigationSession(
     abnormalTerminationReportingEnabled: Bool,
-    // taskRemovedBehaviourValue and notificationOptions are Android only
-    // values and not used on iOS.
+    // behavior, notificationOptions and bluetoothLocationSnappingEnabled are
+    // Android only values and not used on iOS.
     behavior: TaskRemovedBehaviorDto,
     notificationOptions: NavigationNotificationOptionsDto?,
+    bluetoothLocationSnappingEnabled: Bool,
     completion: @escaping (Result<Void, Error>) -> Void
   ) {
     do {
