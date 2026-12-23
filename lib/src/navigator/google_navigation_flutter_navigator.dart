@@ -596,6 +596,10 @@ class GoogleMapsNavigator {
   /// When navigating to multiple waypoints, use [continueToNextDestination]
   /// to advance to the next waypoint.
   ///
+  /// To set new destinations after an arrival, call [stopGuidance] before this
+  /// method and [startGuidance] after it. On iOS, a route set while guidance
+  /// keeps running after an arrival reports no further arrival events.
+  ///
   /// Routes that fail to be found complete with a failure
   /// [NavigationRouteStatus]. Throws [RouteStatusUnavailableException] if the
   /// Navigation SDK returns no route status.

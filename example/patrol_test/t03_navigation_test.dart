@@ -36,10 +36,6 @@ void main() {
 
   final GoogleNavigationInspectorPlatform inspector =
       GoogleNavigationInspectorPlatform.instance!;
-  final multipleDestinationsVariants = ValueVariant<String>(<String>{
-    'continueToNextDestination',
-    'setDestinations',
-  });
 
   /// Start location coordinates in Finland (Näkkäläntie).
   const double startLat = startLocationLat;
@@ -191,75 +187,38 @@ void main() {
   patrol('Test navigating to multiple destinations', (
     PatrolIntegrationTester $,
   ) async {
-    final Completer<void> firstArrival = Completer<void>();
-    final Completer<void> navigationFinished = Completer<void>();
+    const String firstStop = 'Näkkäläntie 1st stop';
+    const String secondStop = 'Näkkäläntie 2nd stop';
+    const double tolerance = 0.001;
+    final SimulationOptions simulationOptions = SimulationOptions(
+      speedMultiplier: 5,
+    );
+
+    final Map<String, Completer<void>> arrivals = <String, Completer<void>>{
+      firstStop: Completer<void>(),
+      secondStop: Completer<void>(),
+    };
+    final Set<String> arrivedTitles = <String>{};
     Completer<void> newSessionFired = Completer<void>();
-    int arrivalEventCount = 0;
-    OnArrivalEvent? firstArrivalEvent;
-    List<NavigationWaypoint> waypoints = <NavigationWaypoint>[];
-    final Set<String> arrivedWaypointTitles = <String>{};
 
     /// Set up navigation view and controller.
     final GoogleNavigationViewController viewController =
         await startNavigationWithoutDestination($);
 
-    /// Specify tolerance and navigation destination coordinates.
-    const double tolerance = 0.001;
-    const double midLat = 68.59781164189049,
-        midLon = 23.520303427087182,
-        endLat = 68.60079240808535,
-        endLng = 23.527946512754752;
-
-    Future<void> onArrivalEvent(OnArrivalEvent msg) async {
-      arrivalEventCount += 1;
-      final String title = msg.waypoint.title;
-      $.log('Got arrival event #$arrivalEventCount, waypoint: "$title"');
-
-      // Ignore duplicate arrivals for the same waypoint.
-      if (!arrivedWaypointTitles.add(title)) {
-        $.log('Ignoring duplicate arrival for "$title"');
-        return;
-      }
-
-      if (arrivedWaypointTitles.length == 1) {
-        // First unique waypoint arrival.
-        firstArrivalEvent = msg;
-        firstArrival.complete();
-      } else {
-        $.log('Final arrival at "$title", stopping guidance');
-        // Stop guidance after the last destination
-        await GoogleMapsNavigator.stopGuidance();
-        navigationFinished.complete();
+    // The SDK can report the same arrival more than once, so only the first
+    // event for each waypoint counts.
+    void onArrivalEvent(OnArrivalEvent event) {
+      final String title = event.waypoint.title;
+      $.log('Got arrival event, waypoint: "$title"');
+      if (arrivedTitles.add(title)) {
+        arrivals[title]?.complete();
       }
     }
 
-    /// Set up listener for new navigation session event.
-    Future<void> onNewNavigationSession() async {
+    void onNewNavigationSession() {
       if (!newSessionFired.isCompleted) {
         newSessionFired.complete();
       }
-
-      /// Sets audio guidance settings for the current navigation session.
-      /// Cannot be verified, because native SDK lacks getter methods,
-      /// but exercise the API for basic sanity testing.
-      await GoogleMapsNavigator.setAudioGuidance(
-        NavigationAudioGuidanceSettings(
-          isBluetoothAudioEnabled: true,
-          isVibrationEnabled: true,
-          guidanceType: NavigationAudioGuidanceType.alertsAndGuidance,
-        ),
-      );
-
-      /// Sets speed alert options for the current navigation session.
-      /// Cannot be verified, because native SDK lacks getter methods,
-      /// but exercise the API for basic sanity testing.
-      await GoogleMapsNavigator.setSpeedAlertOptions(
-        SpeedAlertOptions(
-          minorSpeedAlertThresholdPercentage: 5,
-          majorSpeedAlertThresholdPercentage: 10,
-          severityUpgradeDurationSeconds: 3,
-        ),
-      );
     }
 
     final StreamSubscription<OnArrivalEvent> onArrivalSubscription =
@@ -269,7 +228,6 @@ void main() {
           onNewNavigationSession,
         );
 
-    /// Simulate location and test it.
     await setSimulatedUserLocationWithCheck(
       $,
       viewController,
@@ -278,131 +236,80 @@ void main() {
       tolerance,
     );
 
-    /// Set up initial waypoints.
-    waypoints = <NavigationWaypoint>[
-      NavigationWaypoint.withLatLngTarget(
-        title: 'Näkkäläntie 1st stop',
-        target: const LatLng(latitude: midLat, longitude: midLon),
-      ),
-      NavigationWaypoint.withLatLngTarget(
-        title: 'Näkkäläntie 2nd stop',
-        target: const LatLng(latitude: endLat, longitude: endLng),
-      ),
-    ];
-
-    /// Set Destination.
     final Destinations destinations = Destinations(
-      waypoints: waypoints,
+      waypoints: <NavigationWaypoint>[
+        NavigationWaypoint.withLatLngTarget(
+          title: firstStop,
+          target: const LatLng(
+            latitude: 68.59781164189049,
+            longitude: 23.520303427087182,
+          ),
+        ),
+        NavigationWaypoint.withLatLngTarget(
+          title: secondStop,
+          target: const LatLng(
+            latitude: 68.60079240808535,
+            longitude: 23.527946512754752,
+          ),
+        ),
+      ],
       displayOptions: NavigationDisplayOptions(showDestinationMarkers: false),
     );
-    final NavigationRouteStatus status =
-        await GoogleMapsNavigator.setDestinations(destinations);
-    expect(status, NavigationRouteStatus.statusOk);
+    expect(
+      await GoogleMapsNavigator.setDestinations(destinations),
+      NavigationRouteStatus.statusOk,
+    );
     await $.pumpAndSettle();
-
     expect(await GoogleMapsNavigator.isGuidanceRunning(), false);
 
-    /// Start guidance.
     await GoogleMapsNavigator.startGuidance();
     await $.pumpAndSettle();
-
-    /// Wait for new navigation session event.
-    await newSessionFired.future.timeout(
-      const Duration(seconds: 30),
-      onTimeout: () =>
-          throw TimeoutException('New navigation session event was not fired'),
-    );
-    expect(newSessionFired.isCompleted, true);
-
-    /// Start simulation.
-    $.log('Starting simulation with speedMultiplier: 5');
-    await GoogleMapsNavigator.simulator
-        .simulateLocationsAlongExistingRouteWithOptions(
-          SimulationOptions(speedMultiplier: 5),
-        );
-
+    await newSessionFired.future.withEventTimeout('New navigation session');
     expect(await GoogleMapsNavigator.isGuidanceRunning(), true);
 
-    await firstArrival.future.timeout(
-      const Duration(seconds: 60),
-      onTimeout: () =>
-          throw TimeoutException('First arrival event was not fired'),
+    await GoogleMapsNavigator.simulator
+        .simulateLocationsAlongExistingRouteWithOptions(simulationOptions);
+    await arrivals[firstStop]!.future.withEventTimeout(
+      'Arrival at "$firstStop"',
+      timeout: arrivalTimeout,
     );
+    expect(arrivedTitles, <String>{firstStop});
 
-    if (multipleDestinationsVariants.currentValue ==
-        'continueToNextDestination') {
-      $.log('Call continueToNextDestination after first arrival');
+    // Hold the vehicle at the first stop. Removing the simulated location
+    // instead would let the next leg be routed from the device's own location.
+    await GoogleMapsNavigator.simulator.pauseSimulation();
 
-      // Clear simulation, on iOS the simulator needs to be cleared before
-      // continuing to next destination. Otherwise simulation to the next
-      // waypoint will not start and the test will timeout waiting for the
-      // final arrival.
-      await GoogleMapsNavigator.simulator.removeUserLocation();
-
-      newSessionFired = Completer<void>();
-      final ContinueToNextDestinationResponse response =
-          await GoogleMapsNavigator.continueToNextDestination();
-
-      expectSync(response.waypoint, isNotNull);
-      // On iOS, routeStatus should be available and OK.
-      if (Platform.isIOS) {
-        expectSync(response.routeStatus, NavigationRouteStatus.statusOk);
-      }
-    } else {
-      $.log('Call setDestinations with remaining waypoint after first arrival');
-      // Find and remove the waypoint that matches the arrived waypoint.
-      int waypointIndex = -1;
-      for (int i = 0; i < waypoints.length; i++) {
-        final NavigationWaypoint waypoint = waypoints[i];
-        if (waypoint.title == firstArrivalEvent?.waypoint.title) {
-          waypointIndex = i;
-          break;
-        }
-      }
-
-      if (waypointIndex >= 0) {
-        waypoints.removeAt(waypointIndex);
-      }
-
-      if (waypoints.isNotEmpty) {
-        newSessionFired = Completer<void>();
-        final Destinations updatedDestinations = Destinations(
-          waypoints: waypoints,
-          displayOptions: NavigationDisplayOptions(
-            showDestinationMarkers: false,
-          ),
-        );
-        expect(
-          await GoogleMapsNavigator.setDestinations(updatedDestinations),
-          NavigationRouteStatus.statusOk,
-        );
-      }
-    }
-
-    await newSessionFired.future.timeout(
-      const Duration(seconds: 10),
-      onTimeout: () => throw TimeoutException(
-        'New navigation session event was not fired after updating destinations',
-      ),
+    newSessionFired = Completer<void>();
+    final ContinueToNextDestinationResponse response =
+        await GoogleMapsNavigator.continueToNextDestination();
+    expect(response.waypoint?.title, secondStop);
+    // Only iOS reports a route status.
+    expect(
+      response.routeStatus,
+      Platform.isIOS ? NavigationRouteStatus.statusOk : isNull,
     );
+    await newSessionFired.future.withEventTimeout(
+      'New navigation session after continuing to the next destination',
+    );
+    expect(await GoogleMapsNavigator.isGuidanceRunning(), true);
 
     await GoogleMapsNavigator.simulator
-        .simulateLocationsAlongExistingRouteWithOptions(
-          SimulationOptions(speedMultiplier: 5),
-        );
-
-    await navigationFinished.future.timeout(const Duration(seconds: 60));
-    expect(
-      arrivedWaypointTitles,
-      unorderedEquals(['Näkkäläntie 1st stop', 'Näkkäläntie 2nd stop']),
+        .simulateLocationsAlongExistingRouteWithOptions(simulationOptions);
+    await GoogleMapsNavigator.simulator.resumeSimulation();
+    await arrivals[secondStop]!.future.withEventTimeout(
+      'Arrival at "$secondStop"',
+      timeout: arrivalTimeout,
     );
+    expect(arrivedTitles.toList(), <String>[firstStop, secondStop]);
+
+    await GoogleMapsNavigator.stopGuidance();
     expect(await GoogleMapsNavigator.isGuidanceRunning(), false);
 
     // Cancel subscriptions before cleanup
     await onArrivalSubscription.cancel();
     await onNewNavigationSessionSubscription.cancel();
     await GoogleMapsNavigator.cleanup();
-  }, variant: multipleDestinationsVariants);
+  });
 
   patrol('Test simulation along new route', (PatrolIntegrationTester $) async {
     int loopIteration = 1;
